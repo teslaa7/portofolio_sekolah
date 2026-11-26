@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useToast } from '../../hooks/useToast.jsx';
+import { Avatar } from '../common/Avatar.jsx';
 
 export function AdminSidebar({ isOpen, onClose }) {
   const { logout, user, isAdmin, isStudent } = useAuth();
@@ -114,13 +115,11 @@ export function AdminSidebar({ isOpen, onClose }) {
           className="p-4 mx-4 my-4 rounded-xl bg-blue-900/50 border border-blue-800/60 flex items-center gap-3 hover:bg-blue-800/60 transition-colors"
           onClick={onClose}
         >
-          <img
-            src={
-              user?.avatar ||
-              'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&auto=format&fit=crop&q=80'
-            }
-            alt={user?.name || 'Pengguna'}
-            className="w-10 h-10 rounded-full object-cover border-2 border-[#F2B705] shrink-0"
+          <Avatar
+            src={user?.avatar}
+            name={user?.name}
+            size={40}
+            className="border-2 border-[#F2B705] shrink-0"
           />
           <div className="overflow-hidden">
             <h5 className="text-sm font-semibold text-white truncate">{user?.name || 'Pengguna'}</h5>

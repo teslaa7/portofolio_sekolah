@@ -80,6 +80,15 @@ async function updateUserProfile(db, id, { name, class_name, major, role }) {
   }
 }
 
+/** Ambil hanya kolom avatar user (untuk menghapus file lama sebelum ganti). */
+async function getUserAvatar(db, id) {
+  const [rows] = await db.query(
+    'SELECT avatar FROM users WHERE id = ? LIMIT 1',
+    [Number(id)]
+  );
+  return rows[0]?.avatar || null;
+}
+
 /** Update kolom avatar saja. */
 async function updateUserAvatar(db, id, avatarPath) {
   const [result] = await db.query(
@@ -104,6 +113,7 @@ module.exports = {
   findUserPasswordById,
   createStudent,
   updateUserProfile,
+  getUserAvatar,
   updateUserAvatar,
   updateUserPassword,
 };

@@ -26,6 +26,7 @@ import { formatDate } from '../../utils/formatDate.js';
 import { useToast } from '../../hooks/useToast.jsx';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { isVideoSrc, getMediaSrc } from '../../utils/imageFile.js';
+import { Avatar } from '../../components/common/Avatar.jsx';
 
 export function PortfolioDetailPage() {
   const { slug } = useParams();
@@ -272,9 +273,12 @@ export function PortfolioDetailPage() {
               {/* Student Metadata Box */}
               <div className="p-4 rounded-xl bg-[#F5F8FF] border border-blue-100/80 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 text-[#0B2E6B] flex items-center justify-center shrink-0">
-                    <User className="w-5 h-5" />
-                  </div>
+                  <Avatar
+                    src={portfolio.owner_avatar}
+                    name={portfolio.student_name}
+                    size={44}
+                    className="border-2 border-white shadow-sm shrink-0"
+                  />
                   <div>
                     <span className="text-[11px] uppercase font-semibold text-slate-400 block">
                       Pembuat Karya

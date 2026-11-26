@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useToast } from '../../hooks/useToast.jsx';
 import { Button } from '../common/Button.jsx';
+import { Avatar } from '../common/Avatar.jsx';
 
 export function AdminHeader({ onOpenSidebar, pageTitle = 'Dashboard' }) {
   const { user, logout, isStudent } = useAuth();
@@ -67,13 +68,11 @@ export function AdminHeader({ onOpenSidebar, pageTitle = 'Dashboard' }) {
 
         <div className="flex items-center gap-2.5 pl-1">
           <Link to="/admin/profil" className="flex items-center gap-2.5" title="Edit Profil">
-            <img
-              src={
-                user?.avatar ||
-                'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&auto=format&fit=crop&q=80'
-              }
-              alt={user?.name || 'User'}
-              className="w-9 h-9 rounded-full object-cover border border-slate-200 hover:ring-2 hover:ring-[#0B2E6B] transition-all"
+            <Avatar
+              src={user?.avatar}
+              name={user?.name}
+              size={36}
+              className="border border-slate-200 hover:ring-2 hover:ring-[#0B2E6B] transition-all"
             />
             <div className="hidden lg:block text-left">
               <span className="block text-xs font-semibold text-slate-800 leading-tight">

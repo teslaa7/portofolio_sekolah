@@ -210,3 +210,33 @@ export async function fileToAvatarDataUrl(file, size = 256, quality = 0.85) {
   }
   return dataUrl;
 }
+
+/**
+ * Ubah nilai avatar dari DB menjadi URL yang bisa dipakai sebagai src <img>.
+ *
+ * - Kosong / null             → '' (komponen Avatar akan tampilkan inisial)
+ * - Diawali http / https      → langsung pakai (URL eksternal / Unsplash lama)
+ * - Diawali data:             → langsung pakai (data URL base64)
+ * - Diawali blob:             → langsung pakai (object URL sementara)
+ * - Diawali /uploads/         → gabungkan dengan BASE (asal API tanpa /api)
+ *
+ * BASE diambil dari VITE_API_BASE_URL dengan membuang trailing /api,
+ * default http://localhost:3001.
+ */
+export function resolveAvatarUrl(avatar) {
+  if (!avatar) return '';
+  if (
+    avatar.startsWith('http://') ||
+    avatar.startsWith('https://') ||
+    avatar.startsWith('data:') ||
+    avatar.startsWith('blob:')
+  ) {
+    return avatar;
+  }
+  if (avatar.startsWith('/uploads/')) {
+    const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api')
+      .replace(/\/api\/?$/, '');
+    return `${base}${avatar}`;
+  }
+  return avatar;
+}

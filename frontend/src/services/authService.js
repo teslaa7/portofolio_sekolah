@@ -35,6 +35,19 @@ export const authService = {
   async changePassword(payload) {
     return apiClient.put('/auth/password', payload);
   },
+
+  /**
+   * Upload foto profil baru.
+   * @param {string} dataUrl - data URL "data:image/jpeg;base64,..."
+   */
+  async uploadAvatar(dataUrl) {
+    return apiClient.post('/auth/avatar', { image: dataUrl });
+  },
+
+  /** Hapus foto profil (set NULL di DB, hapus file lama di server). */
+  async deleteAvatar() {
+    return apiClient.del('/auth/avatar');
+  },
 };
 
 export default authService;

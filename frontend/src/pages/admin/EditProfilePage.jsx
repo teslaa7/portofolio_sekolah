@@ -1,38 +1,16 @@
-import React, { useState, useRef } from 'react';
-import { Save, Lock, Eye, EyeOff, AlertCircle, Camera, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Save, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useToast } from '../../hooks/useToast.jsx';
 import { authService } from '../../services/authService.js';
 import { Input } from '../../components/common/Input.jsx';
 import { Select } from '../../components/common/Select.jsx';
 import { Button } from '../../components/common/Button.jsx';
+import { AvatarUpload } from '../../components/forms/AvatarUpload.jsx';
 import { useMajors } from '../../hooks/useMajors.js';
-import {
-  validateImageFile,
-  fileToAvatarDataUrl,
-  IMAGE_ACCEPT,
-  MAX_FILE_SIZE_MB,
-} from '../../utils/imageFile.js';
-
-/** Avatar inisial nama sebagai fallback. */
-function AvatarFallback({ name, size = 'lg' }) {
-  const initials = (name || 'U')
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('');
-  const cls = size === 'lg'
-    ? 'w-24 h-24 text-2xl'
-    : 'w-20 h-20 text-xl';
-  return (
-    <div className={`${cls} rounded-full bg-[#0B2E6B] text-white font-bold flex items-center justify-center shrink-0 select-none`}>
-      {initials}
-    </div>
-  );
-}
 
 export function EditProfilePage() {
-  const { user, updateProfile, isStudent } = useAuth();
+  const { user, updateProfile, updateAvatar, removeAvatar, isStudent } = useAuth();
   const toast   = useToast();
   const { majorNames } = useMajors();
 
@@ -42,16 +20,9 @@ export function EditProfilePage() {
     class_name: user?.class_name || '',
     major:      user?.major      || '',
   });
-  // avatar disimpan terpisah sebagai data URL (bukan di profileForm)
-  const [avatarDataUrl, setAvatarDataUrl] = useState(user?.avatar || null);
-  const [avatarChanged, setAvatarChanged] = useState(false); // apakah user mengubah foto
-
-  const [profileErrors, setProfileErrors]       = useState({});
-  const [avatarError, setAvatarError]           = useState(null);
+  const [profileErrors, setProfileErrors]           = useState({});
   const [profileServerError, setProfileServerError] = useState('');
-  const [savingProfile, setSavingProfile]       = useState(false);
-
-  const avatarInputRef = useRef(null);
+  const [savingProfile, setSavingProfile]           = useState(false);
 
   // ── Form Password ─────────────────────────────────────────────────────────
   const [pwForm, setPwForm] = useState({
@@ -59,41 +30,26 @@ export function EditProfilePage() {
     new_password:     '',
     confirm_password: '',
   });
-  const [pwErrors, setPwErrors]       = useState({});
+  const [pwErrors, setPwErrors]           = useState({});
   const [pwServerError, setPwServerError] = useState('');
-  const [savingPw, setSavingPw]       = useState(false);
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew]         = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const [savingPw, setSavingPw]           = useState(false);
+  const [showCurrent, setShowCurrent]     = useState(false);
+  const [showNew, setShowNew]             = useState(false);
+  const [showConfirm, setShowConfirm]     = useState(false);
 
   const majorOptions = majorNames.map((m) => ({ value: m, label: m }));
 
-  // ── Avatar upload ─────────────────────────────────────────────────────────
-  const handleAvatarFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // reset agar file yang sama bisa dipilih ulang
-    if (!file) return;
-
-    const { valid, error } = validateImageFile(file);
-    if (!valid) {
-      setAvatarError(error);
-      return;
-    }
-
-    try {
-      const dataUrl = await fileToAvatarDataUrl(file, 256, 0.85);
-      setAvatarDataUrl(dataUrl);
-      setAvatarChanged(true);
-      setAvatarError(null);
-    } catch (err) {
-      setAvatarError(err.message || 'Gagal memproses foto. Coba file lain.');
-    }
+  // ── Avatar handlers (delegasi ke useAuth) ────────────────────────────────
+  const handleUploadAvatar = async (dataUrl) => {
+    const res = await updateAvatar(dataUrl);
+    if (res.success) toast.success('Foto profil berhasil diperbarui.');
+    return res;
   };
 
-  const handleRemoveAvatar = () => {
-    setAvatarDataUrl(null);
-    setAvatarChanged(true);
-    setAvatarError(null);
+  const handleDeleteAvatar = async () => {
+    const res = await removeAvatar();
+    if (res.success) toast.success('Foto profil berhasil dihapus.');
+    return res;
   };
 
   // ── Profil form ───────────────────────────────────────────────────────────
@@ -124,22 +80,15 @@ export function EditProfilePage() {
 
     setSavingProfile(true);
     try {
+      // Hanya kirim name / class_name / major — TIDAK avatar (dikelola endpoint sendiri)
       const payload = { name: profileForm.name.trim() };
-
-      // Sertakan avatar hanya jika user mengubahnya
-      if (avatarChanged) {
-        payload.avatar = avatarDataUrl || '';   // kosong = hapus foto
-      }
-
       if (isStudent) {
         payload.class_name = profileForm.class_name.trim();
         payload.major      = profileForm.major;
       }
-
       const res = await updateProfile(payload);
       if (res.success) {
         toast.success('Profil berhasil diperbarui.');
-        setAvatarChanged(false);
       } else {
         setProfileServerError(res.message || 'Gagal memperbarui profil.');
       }
@@ -203,87 +152,16 @@ export function EditProfilePage() {
           <p className="text-xs text-slate-500 mt-0.5">Perbarui nama, foto, dan informasi kelas.</p>
         </div>
 
-        {/* ── Area foto profil ── */}
-        <div className="flex items-center gap-5">
-          {/* Input file tersembunyi */}
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept={IMAGE_ACCEPT}
-            className="hidden"
-            onChange={handleAvatarFileChange}
-            aria-label="Upload foto profil"
-          />
+        {/* ── Upload avatar — langsung memanggil endpoint, tidak perlu "Simpan" ── */}
+        <AvatarUpload
+          name={user?.name}
+          avatar={user?.avatar}
+          onUpload={handleUploadAvatar}
+          onDelete={handleDeleteAvatar}
+          size={96}
+        />
 
-          {/* Lingkaran avatar + tombol kamera */}
-          <div className="relative shrink-0">
-            {avatarDataUrl ? (
-              <img
-                src={avatarDataUrl}
-                alt={profileForm.name || user?.name}
-                className="w-24 h-24 rounded-full object-cover border-2 border-[#F2B705] shadow"
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : (
-              <AvatarFallback name={profileForm.name || user?.name} size="lg" />
-            )}
-
-            {/* Tombol kamera — overlay di sudut kanan bawah */}
-            <button
-              type="button"
-              onClick={() => avatarInputRef.current?.click()}
-              className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#0B2E6B] text-white flex items-center justify-center shadow-md hover:bg-[#1E40AF] transition-colors"
-              title="Ganti foto profil"
-              aria-label="Ganti foto profil"
-            >
-              <Camera className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Info + tombol aksi */}
-          <div className="space-y-1.5 min-w-0">
-            <p className="text-sm font-semibold text-slate-800 truncate">
-              {profileForm.name || user?.name}
-            </p>
-            <p className="text-xs text-slate-500">
-              {user?.role === 'admin' ? 'Admin Guru' : 'Murid'}
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                className="text-xs font-semibold text-[#0B2E6B] hover:underline"
-              >
-                {avatarDataUrl ? 'Ganti Foto' : 'Upload Foto'}
-              </button>
-              {avatarDataUrl && (
-                <>
-                  <span className="text-slate-300 text-xs">·</span>
-                  <button
-                    type="button"
-                    onClick={handleRemoveAvatar}
-                    className="text-xs font-semibold text-red-500 hover:underline"
-                  >
-                    Hapus Foto
-                  </button>
-                </>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400">
-              JPG, PNG, atau WebP — maks {MAX_FILE_SIZE_MB} MB
-            </p>
-          </div>
-        </div>
-
-        {/* Error upload foto */}
-        {avatarError && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2 text-xs text-rose-800">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-            <span>{avatarError}</span>
-          </div>
-        )}
-
-        {/* Error server */}
+        {/* Error server profil */}
         {profileServerError && (
           <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2 text-xs text-rose-800">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />

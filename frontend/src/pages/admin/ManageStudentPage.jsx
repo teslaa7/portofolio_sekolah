@@ -10,6 +10,7 @@ import { StudentFormModal } from '../../components/forms/StudentFormModal.jsx';
 import { SkeletonTableRows } from '../../components/common/LoadingSkeleton.jsx';
 import { EmptyState } from '../../components/common/EmptyState.jsx';
 import { useToast } from '../../hooks/useToast.jsx';
+import { Avatar } from '../../components/common/Avatar.jsx';
 
 export function ManageStudentPage() {
   const toast = useToast();
@@ -233,29 +234,17 @@ export function ManageStudentPage() {
                   </td>
                 </tr>
               ) : (
-                students.map((s) => {
-                  const initials =
-                    s.name
-                      .split(' ')
-                      .slice(0, 2)
-                      .map((w) => w[0]?.toUpperCase() || '')
-                      .join('') || '?';
-                  return (
+                students.map((s) => (
                     <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
                       {/* Murid */}
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          {s.avatar ? (
-                            <img
-                              src={s.avatar}
-                              alt={s.name}
-                              className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-[#0B2E6B] text-white text-sm font-bold flex items-center justify-center shrink-0">
-                              {initials}
-                            </div>
-                          )}
+                          <Avatar
+                            src={s.avatar}
+                            name={s.name}
+                            size={40}
+                            className="border border-slate-200"
+                          />
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-800 truncate">{s.name}</p>
                             <p className="text-xs text-slate-400 truncate">{s.email}</p>
@@ -325,8 +314,7 @@ export function ManageStudentPage() {
                         </div>
                       </td>
                     </tr>
-                  );
-                })
+                ))
               )}
             </tbody>
           </table>

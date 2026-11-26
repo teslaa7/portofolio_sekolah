@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { resolveAvatarUrl } from '../../utils/imageFile.js';
 
 /** Ambil inisial nama (maks 2 kata). */
 function initialsOf(name) {
@@ -13,22 +14,29 @@ function initialsOf(name) {
 
 /**
  * Avatar dengan fallback inisial berwarna jika src kosong / gagal dimuat.
- * Kompatibel dengan URL http(s) lama maupun data URL base64.
+ * Mendukung URL http(s), data URL base64, dan path relatif /uploads/...
  *
- * @param {string} [src] - URL gambar atau data URL
- * @param {string} [name] - nama untuk inisial fallback
- * @param {number} [size=40] - ukuran dalam px
+ * @param {string} [src]       - path/URL avatar dari DB (boleh path relatif)
+ * @param {string} [name]      - nama untuk inisial fallback
+ * @param {number} [size=40]   - ukuran dalam px
  * @param {string} [className] - kelas tambahan (border, ring, dll)
  */
 export function Avatar({ src, name, size = 40, className = '' }) {
+  const resolved = resolveAvatarUrl(src);
   const [failed, setFailed] = useState(false);
-  const showImg = Boolean(src) && !failed;
+
+  // Reset failed saat src berubah (misal setelah upload foto baru)
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const showImg = Boolean(resolved) && !failed;
   const dim = { width: size, height: size };
 
   if (showImg) {
     return (
       <img
-        src={src}
+        src={resolved}
         alt={name || 'Avatar'}
         style={dim}
         onError={() => setFailed(true)}

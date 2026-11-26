@@ -51,4 +51,18 @@ const changePasswordBody = {
   },
 };
 
-module.exports = { loginBody, registerBody, updateProfileBody, changePasswordBody };
+/** Body untuk POST /api/auth/avatar — data URL gambar hasil kompresi canvas. */
+const avatarBody = {
+  type: 'object',
+  required: ['image'],
+  additionalProperties: false,
+  properties: {
+    image: {
+      type: 'string',
+      maxLength: 500000,
+      pattern: '^data:image/(jpeg|png|webp);base64,.+$',
+    },
+  },
+};
+
+module.exports = { loginBody, registerBody, updateProfileBody, changePasswordBody, avatarBody };

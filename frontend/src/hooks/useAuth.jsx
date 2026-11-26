@@ -81,6 +81,34 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /** Upload foto profil — sinkronisasi user di context setelah sukses. */
+  const updateAvatar = async (dataUrl) => {
+    try {
+      const res = await authService.uploadAvatar(dataUrl);
+      if (res.success && res.data) {
+        setUser(res.data);
+        return { success: true, message: res.message };
+      }
+      return { success: false, message: res.message };
+    } catch (err) {
+      return { success: false, message: err.message || 'Terjadi kesalahan sistem' };
+    }
+  };
+
+  /** Hapus foto profil — sinkronisasi user di context setelah sukses. */
+  const removeAvatar = async () => {
+    try {
+      const res = await authService.deleteAvatar();
+      if (res.success && res.data) {
+        setUser(res.data);
+        return { success: true, message: res.message };
+      }
+      return { success: false, message: res.message };
+    } catch (err) {
+      return { success: false, message: err.message || 'Terjadi kesalahan sistem' };
+    }
+  };
+
   const value = {
     user,
     isAuthenticated: Boolean(user),
@@ -91,6 +119,8 @@ export function AuthProvider({ children }) {
     register,
     logout,
     updateProfile,
+    updateAvatar,
+    removeAvatar,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

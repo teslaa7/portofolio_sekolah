@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Star, User, FolderOpen } from 'lucide-react';
+import { ExternalLink, Star, FolderOpen } from 'lucide-react';
 import { StarRating } from '../reviews/StarRating.jsx';
+import { Avatar } from '../common/Avatar.jsx';
 
 /**
  * PortfolioCard component
@@ -20,6 +21,7 @@ export function PortfolioCard({ portfolio, categoryName = '' }) {
     is_featured,
     rating_avg = 0,
     rating_count = 0,
+    owner_avatar = '',
   } = portfolio;
 
   return (
@@ -132,7 +134,12 @@ export function PortfolioCard({ portfolio, categoryName = '' }) {
 
           <div className="flex items-center justify-between text-xs text-slate-500">
             <div className="flex items-center gap-1.5 truncate pr-2">
-              <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <Avatar
+                src={owner_avatar}
+                name={student_name}
+                size={24}
+                className="shrink-0"
+              />
               <span className="font-medium text-slate-700 truncate">{student_name}</span>
               <span className="text-slate-300">•</span>
               <span className="truncate text-slate-500">{class_name}</span>

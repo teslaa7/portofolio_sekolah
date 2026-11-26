@@ -8,8 +8,10 @@ const {
   registerHandler,
   updateProfileHandler,
   changePasswordHandler,
+  uploadAvatarHandler,
+  deleteAvatarHandler,
 } = require('./auth.controller');
-const { loginBody, registerBody, updateProfileBody, changePasswordBody } = require('./auth.schema');
+const { loginBody, registerBody, updateProfileBody, changePasswordBody, avatarBody } = require('./auth.schema');
 
 module.exports = async function authRoutes(app) {
   // POST /api/auth/login
@@ -72,4 +74,24 @@ module.exports = async function authRoutes(app) {
       },
     },
   }, changePasswordHandler);
+
+  // POST /api/auth/avatar  (ganti foto profil, rate limit 10/menit per IP)
+  app.post('/avatar', {
+    preHandler: requireAuth,
+    schema: { body: avatarBody },
+    config: {
+      rateLimit: {
+        max: 10,
+        timeWindow: '1 minute',
+        keyGenerator: (req) => req.ip,
+        errorResponseBuilder: (_req, ctx) => ({
+          success: false,
+          message: `Terlalu banyak percobaan upload. Coba lagi dalam ${Math.ceil(ctx.ttl / 1000)} detik.`,
+        }),
+      },
+    },
+  }, uploadAvatarHandler);
+
+  // DELETE /api/auth/avatar  (hapus foto profil)
+  app.delete('/avatar', { preHandler: requireAuth }, deleteAvatarHandler);
 };

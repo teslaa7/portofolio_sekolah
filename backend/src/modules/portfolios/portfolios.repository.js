@@ -33,6 +33,7 @@ function mapPortfolio(row, { includeScreenshots = true } = {}) {
     is_featured: Boolean(row.is_featured),
     owner_id: row.owner_id === null || row.owner_id === undefined ? null : Number(row.owner_id),
     owner_name: row.owner_name || '',
+    owner_avatar: row.owner_avatar || '',
     // true bila pemilik aktif ATAU tidak ada pemilik (karya sekolah)
     owner_active: row.owner_id === null || row.owner_id === undefined
       ? true
@@ -55,6 +56,7 @@ const BASE_SELECT = `
     p.screenshots, p.year, p.status, p.is_featured,
     p.owner_id,
     u.name      AS owner_name,
+    u.avatar    AS owner_avatar,
     u.is_active AS owner_is_active,
     p.created_at, p.updated_at,
     IFNULL(r.rating_avg, 0)   AS rating_avg,
