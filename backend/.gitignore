@@ -4,4 +4,7 @@ uploads/*
 !uploads/avatars/
 uploads/avatars/*
 !uploads/avatars/.gitkeep
+!uploads/videos/
+uploads/videos/*
+!uploads/videos/.gitkeep
 *.log

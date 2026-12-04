@@ -3,6 +3,7 @@
 const { slugify } = require('../../utils/slugify');
 const { safeJsonStringify } = require('../../utils/json');
 const { getPagination, getTotalPages } = require('../../utils/pagination');
+const { isManagedVideoPath, deleteVideoFileByUrl } = require('../uploads/uploads.service');
 const {
   findPortfolios,
   findPortfolioBySlug,
@@ -20,9 +21,9 @@ const URL_REGEX = /^https?:\/\/.+/;
 // Google Drive URL validator
 const DRIVE_REGEX = /^https:\/\/(drive|docs)\.google\.com\/.+/;
 
-// Media: gambar ATAU video (data URL base64 atau object URL "video:...")
-const MEDIA_URL_REGEX = /^((https?:\/\/.+)|(data:image\/(jpeg|png|webp);base64,.+)|(data:video\/(mp4|webm|ogg);base64,.+)|(video:.+))$/;
-const MAX_MEDIA_LENGTH = 70_000_000; // ~70 MB — cukup untuk video 50 MB yang diencode base64
+// Media: gambar (URL http / data URL base64) ATAU video yang diunggah ke server (/uploads/videos/...).
+const MEDIA_URL_REGEX = /^((https?:\/\/.+)|(data:image\/(jpeg|png|webp);base64,.+)|(\/uploads\/videos\/[A-Za-z0-9._-]+\.(mp4|webm|ogg)))$/;
+const MAX_MEDIA_LENGTH = 3_000_000; // batas data URL base64 gambar (~1 MB hasil kompresi)
 
 function validateUrl(value, fieldName) {
   if (!value || value.trim() === '') return null;
@@ -41,19 +42,58 @@ function validateProcessUrl(value) {
 }
 
 /**
- * Validasi media (thumbnail / screenshot): boleh URL http(s), data URL gambar/video,
- * atau object URL sementara "video:...". Boleh kosong.
+ * Validasi media (thumbnail / screenshot): boleh URL http(s), data URL gambar,
+ * atau path video hasil upload (/uploads/videos/...). Boleh kosong.
  */
 function validateImage(value, fieldName) {
   if (!value || value.trim() === '') return null;
   const v = value.trim();
   if (v.length > MAX_MEDIA_LENGTH) {
-    return { field: fieldName, message: `${fieldName} terlalu besar. Kompres video sebelum mengunggah.` };
+    return { field: fieldName, message: `${fieldName} terlalu besar. Pilih gambar yang lebih kecil.` };
   }
   if (!MEDIA_URL_REGEX.test(v)) {
     return { field: fieldName, message: `${fieldName} harus berupa URL atau file gambar/video yang valid.` };
   }
   return null;
+}
+
+/**
+ * Kumpulkan semua URL media (thumbnail + screenshots) dari sebuah portofolio.
+ */
+function collectMediaUrls(portfolio) {
+  if (!portfolio) return [];
+  const urls = [];
+  if (portfolio.thumbnail_url) urls.push(portfolio.thumbnail_url);
+  if (Array.isArray(portfolio.screenshots)) urls.push(...portfolio.screenshots);
+  return urls;
+}
+
+/** Apakah sebuah path video masih dipakai portofolio lain (selain excludeId). */
+async function isVideoUsedByOtherPortfolio(db, url, excludeId) {
+  const escaped = url.replace(/[%_\\]/g, '\\$&');
+  const [rows] = await db.query(
+    `SELECT COUNT(*) AS total FROM portfolios
+     WHERE id != ? AND (thumbnail_url = ? OR screenshots LIKE ?)`,
+    [Number(excludeId), url, `%"${escaped}"%`]
+  );
+  return Number(rows[0].total) > 0;
+}
+
+/**
+ * Hapus file video yang sudah tidak dipakai lagi dari disk.
+ * Hanya untuk path /uploads/videos/ dan bila tidak dipakai portofolio lain.
+ * Best-effort: error diabaikan agar tidak menggagalkan request.
+ */
+async function cleanupVideoFiles(db, urls, excludeId) {
+  const candidates = [...new Set((urls || []).filter(isManagedVideoPath))];
+  for (const url of candidates) {
+    try {
+      const used = await isVideoUsedByOtherPortfolio(db, url, excludeId);
+      if (!used) await deleteVideoFileByUrl(url);
+    } catch {
+      // abaikan — pembersihan file tidak boleh menggagalkan request
+    }
+  }
 }
 
 /**
@@ -372,6 +412,13 @@ async function updatePortfolio(db, id, payload, actor = null) {
 
   await updatePortfolioById(db, id, updateData);
   const updated = await findPortfolioById(db, id);
+
+  // Hapus file video lama yang diganti/dihapus (best-effort, tidak menggagalkan request).
+  const oldMedia = collectMediaUrls(existing);
+  const newMedia = collectMediaUrls(updated);
+  const removed = oldMedia.filter((u) => !newMedia.includes(u));
+  if (removed.length > 0) await cleanupVideoFiles(db, removed, Number(id));
+
   return { data: updated, notFound: false, errors: [], forbidden: false };
 }
 
@@ -388,6 +435,10 @@ async function deletePortfolio(db, id, actor = null) {
     return { deleted: null, notFound: false, forbidden: true };
   }
   await deletePortfolioById(db, id);
+
+  // Hapus file video milik portofolio yang dihapus (best-effort).
+  await cleanupVideoFiles(db, collectMediaUrls(portfolio), Number(id));
+
   return { deleted: portfolio, notFound: false, forbidden: false };
 }
 

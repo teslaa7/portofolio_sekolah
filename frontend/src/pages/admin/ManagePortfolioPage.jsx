@@ -8,6 +8,7 @@ import {
   Eye,
   Star,
   RotateCcw,
+  Film,
 } from 'lucide-react';
 import { portfolioService } from '../../services/portfolioService.js';
 import { categoryService } from '../../services/categoryService.js';
@@ -24,6 +25,7 @@ import { useAuth } from '../../hooks/useAuth.jsx';
 import { useMajors } from '../../hooks/useMajors.js';
 import { formatShortDate } from '../../utils/formatDate.js';
 import { StarRating } from '../../components/reviews/StarRating.jsx';
+import { isVideoSrc, getMediaSrc } from '../../utils/imageFile.js';
 
 export function ManagePortfolioPage() {
   const toast = useToast();
@@ -234,14 +236,31 @@ export function ManagePortfolioPage() {
                     {/* Thumbnail & Title */}
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={item.thumbnail_url}
-                          alt={item.title}
-                          className="w-14 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
-                          onError={(e) => {
-                            e.currentTarget.src = `https://picsum.photos/seed/${item.slug}/600/400`;
-                          }}
-                        />
+                        {isVideoSrc(item.thumbnail_url) ? (
+                          <div className="relative w-14 h-11 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-900">
+                            <video
+                              src={getMediaSrc(item.thumbnail_url)}
+                              className="w-full h-full object-cover"
+                              muted
+                              playsInline
+                              preload="metadata"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                              <div className="bg-black/45 rounded-full p-1">
+                                <Film className="w-3 h-3 text-white" />
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <img
+                            src={item.thumbnail_url}
+                            alt={item.title}
+                            className="w-14 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.src = `https://picsum.photos/seed/${item.slug}/600/400`;
+                            }}
+                          />
+                        )}
                         <div className="max-w-xs">
                           <Link
                             to={`/portofolio/${item.slug}`}

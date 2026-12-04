@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Star, BarChart2 } from 'lucide-react';
+import { MessageSquare, Star, BarChart2, Film } from 'lucide-react';
 import { reviewService } from '../../services/reviewService.js';
 import { StarRating } from '../../components/reviews/StarRating.jsx';
 import { EmptyState } from '../../components/common/EmptyState.jsx';
@@ -8,6 +8,7 @@ import { Pagination } from '../../components/common/Pagination.jsx';
 import { LoadingSpinner, SkeletonTableRows } from '../../components/common/LoadingSkeleton.jsx';
 import { ErrorState } from '../../components/common/ErrorState.jsx';
 import { formatDate } from '../../utils/formatDate.js';
+import { isVideoSrc, getMediaSrc } from '../../utils/imageFile.js';
 
 const LIMIT = 10;
 
@@ -23,12 +24,29 @@ function ReviewItem({ review, showOwner = false }) {
       <div className="flex items-start gap-3">
         {/* Thumbnail karya kecil */}
         {review.thumbnail_url && (
-          <img
-            src={review.thumbnail_url}
-            alt={review.portfolio_title}
-            className="w-14 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          />
+          isVideoSrc(review.thumbnail_url) ? (
+            <div className="relative w-14 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-900">
+              <video
+                src={getMediaSrc(review.thumbnail_url)}
+                className="w-full h-full object-cover"
+                muted
+                playsInline
+                preload="metadata"
+              />
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="bg-black/45 rounded-full p-0.5">
+                  <Film className="w-3 h-3 text-white" />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <img
+              src={review.thumbnail_url}
+              alt={review.portfolio_title}
+              className="w-14 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            />
+          )
         )}
 
         <div className="min-w-0 flex-1">

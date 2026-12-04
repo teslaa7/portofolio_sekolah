@@ -14,6 +14,7 @@ import {
   Trash2,
   RefreshCw,
   Film,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '../common/Input.jsx';
 import { Select } from '../common/Select.jsx';
@@ -23,13 +24,13 @@ import { validatePortfolioForm } from '../../utils/validators.js';
 import {
   validateMediaFile,
   fileToOptimizedDataUrl,
-  fileToVideoObjectUrl,
   isVideoSrc,
   getMediaSrc,
   MEDIA_ACCEPT,
   MAX_FILE_SIZE_MB,
   MAX_VIDEO_SIZE_MB,
 } from '../../utils/imageFile.js';
+import { uploadService } from '../../services/uploadService.js';
 
 const MAX_SCREENSHOTS = 6;
 
@@ -113,6 +114,9 @@ export function PortfolioForm({
   const thumbnailInputRef = useRef(null);
   const screenshotInputRef = useRef(null);
   const [mediaErrors, setMediaErrors] = useState({ thumbnail: null, screenshot: null });
+  // Status unggah video ke server (blob/video lama tidak dipakai lagi).
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -146,13 +150,30 @@ export function PortfolioForm({
       return;
     }
 
-    try {
-      let src;
-      if (isVideo) {
-        src = fileToVideoObjectUrl(file);
-      } else {
-        src = await fileToOptimizedDataUrl(file, 800);
+    // Video: unggah sebagai file ke server, simpan path hasilnya (bukan blob).
+    if (isVideo) {
+      setMediaErrors((prev) => ({ ...prev, thumbnail: null }));
+      setVideoUploading(true);
+      setVideoProgress(0);
+      try {
+        const res = await uploadService.uploadVideo(file, setVideoProgress);
+        if (res.success && res.data?.url) {
+          setFormData((prev) => ({ ...prev, thumbnail_url: res.data.url }));
+          if (errors.thumbnail_url) setErrors((prev) => ({ ...prev, thumbnail_url: null }));
+        } else {
+          setMediaErrors((prev) => ({ ...prev, thumbnail: res.message || 'Gagal mengunggah video.' }));
+        }
+      } catch (err) {
+        setMediaErrors((prev) => ({ ...prev, thumbnail: err.message || 'Gagal mengunggah video.' }));
+      } finally {
+        setVideoUploading(false);
+        setVideoProgress(0);
       }
+      return;
+    }
+
+    try {
+      const src = await fileToOptimizedDataUrl(file, 800);
       setFormData((prev) => ({ ...prev, thumbnail_url: src }));
       setMediaErrors((prev) => ({ ...prev, thumbnail: null }));
       if (errors.thumbnail_url) setErrors((prev) => ({ ...prev, thumbnail_url: null }));
@@ -185,14 +206,29 @@ export function PortfolioForm({
     for (const file of toProcess) {
       const { valid, error, isVideo } = validateMediaFile(file);
       if (!valid) { firstError = error; continue; }
-      try {
-        if (isVideo) {
-          newItems.push(fileToVideoObjectUrl(file));
-        } else {
-          newItems.push(await fileToOptimizedDataUrl(file, 1280));
+      if (isVideo) {
+        // Video: unggah sebagai file ke server, simpan path hasilnya (bukan blob).
+        setVideoUploading(true);
+        setVideoProgress(0);
+        try {
+          const res = await uploadService.uploadVideo(file, setVideoProgress);
+          if (res.success && res.data?.url) {
+            newItems.push(res.data.url);
+          } else {
+            firstError = res.message || 'Gagal mengunggah video.';
+          }
+        } catch (err) {
+          firstError = err.message || 'Gagal mengunggah video.';
+        } finally {
+          setVideoUploading(false);
+          setVideoProgress(0);
         }
-      } catch (err) {
-        firstError = err.message || 'Gagal memproses file.';
+      } else {
+        try {
+          newItems.push(await fileToOptimizedDataUrl(file, 1280));
+        } catch (err) {
+          firstError = err.message || 'Gagal memproses file.';
+        }
       }
     }
 
@@ -216,6 +252,7 @@ export function PortfolioForm({
   // ── Submit ──────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (videoUploading) return; // tunggu unggahan video selesai
     const validation = validatePortfolioForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -468,6 +505,13 @@ export function PortfolioForm({
           </p>
         </div>
 
+        {videoUploading && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#0B2E6B] bg-blue-50 border border-blue-200 rounded-xl px-3 py-2.5">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            <span>Mengupload video... {videoProgress}%</span>
+          </div>
+        )}
+
         {/* ── Thumbnail ── */}
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -616,11 +660,11 @@ export function PortfolioForm({
 
       {/* ── Action Buttons ────────────────────────────────────────────────── */}
       <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
-        <Button type="button" variant="outline" size="lg" onClick={() => navigate('/admin/portofolio')} disabled={isSubmitting}>
+        <Button type="button" variant="outline" size="lg" onClick={() => navigate('/admin/portofolio')} disabled={isSubmitting || videoUploading}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" size="lg" icon={Save} isLoading={isSubmitting}>
-          {isEdit ? 'Simpan Perubahan' : 'Terbitkan Portofolio'}
+        <Button type="submit" variant="primary" size="lg" icon={Save} isLoading={isSubmitting} disabled={videoUploading}>
+          {videoUploading ? 'Mengupload video...' : (isEdit ? 'Simpan Perubahan' : 'Terbitkan Portofolio')}
         </Button>
       </div>
     </form>

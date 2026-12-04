@@ -22,7 +22,7 @@ async function buildApp() {
 
   const app = Fastify({
     logger: loggerOpts,
-    bodyLimit: 75 * 1024 * 1024, // 75 MB — cukup untuk video 50 MB yang diencode base64 (~67 MB)
+    bodyLimit: 10 * 1024 * 1024, // 10 MB — cukup untuk JSON (gambar base64 ~1 MB); video lewat multipart
   });
 
   // Simpan referensi untuk graceful shutdown
@@ -34,7 +34,8 @@ async function buildApp() {
   await app.register(require('./plugins/db'));
   await app.register(require('./plugins/auth'));
 
-  // Multipart: upload file (maks 2 MB per file)
+  // Multipart: upload file gambar (maks 2 MB per file).
+  // Route unggah video meng-override limit ini khusus (50 MB) via req.file({ limits }).
   await app.register(require('@fastify/multipart'), {
     limits: { fileSize: 2 * 1024 * 1024, files: 1 },
   });
@@ -66,6 +67,7 @@ async function buildApp() {
   await app.register(require('./modules/students/students.routes'), { prefix: '/api' });
   await app.register(require('./modules/dashboard/dashboard.routes'), { prefix: '/api' });
   await app.register(require('./modules/reviews/reviews.routes'), { prefix: '/api' });
+  await app.register(require('./modules/uploads/uploads.routes'), { prefix: '/api' });
 
   // ── Health Check ──────────────────────────────────────────────────────────
   app.get('/api/health', async (req, reply) => {

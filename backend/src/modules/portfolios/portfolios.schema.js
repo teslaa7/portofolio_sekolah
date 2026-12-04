@@ -6,13 +6,12 @@ const currentYear = new Date().getFullYear();
 //   - string kosong (thumbnail opsional)
 //   - URL http/https
 //   - data URL base64 gambar (jpeg/png/webp)
-//   - data URL base64 video (mp4/webm/ogg)
-//   - object URL sementara dari browser dengan prefix "video:" (dari fileToVideoObjectUrl)
-const MEDIA_URL_PATTERN = '^((https?://.+)|(data:image/(jpeg|png|webp);base64,.+)|(data:video/(mp4|webm|ogg);base64,.+)|(video:.+))?$';
+//   - path relatif video hasil upload ke server (mis. /uploads/videos/xxx.mp4)
+const MEDIA_URL_PATTERN = '^((https?://.+)|(data:image/(jpeg|png|webp);base64,.+)|(/uploads/videos/[A-Za-z0-9._-]+\\.(mp4|webm|ogg)))?$';
 
-// Video bisa mencapai 50 MB → ~67 MB dalam base64. Naikkan batas ke 70 MB untuk akomodasi.
-// Namun untuk menjaga performa, disarankan murid menggunakan video ringkas.
-const MAX_MEDIA_LENGTH = 70_000_000; // ~67 MB base64 untuk video 50 MB
+// Batas panjang untuk data URL base64 gambar (hasil kompresi frontend ~1 MB).
+// Video tidak lagi lewat JSON — dikirim sebagai file multipart ke /api/uploads/video.
+const MAX_MEDIA_LENGTH = 3_000_000;
 
 // Field yang sama dipakai di POST dan PUT (PUT buat semua optional)
 const portfolioProperties = {

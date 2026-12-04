@@ -195,7 +195,7 @@ export function PortfolioDetailPage() {
                 />
               ) : (
                 <img
-                  src={activeImage || portfolio.thumbnail_url}
+                  src={getMediaSrc(activeImage || portfolio.thumbnail_url)}
                   alt={portfolio.title}
                   className="w-full h-full object-cover transition-all duration-300"
                 />
@@ -238,7 +238,7 @@ export function PortfolioDetailPage() {
                           </div>
                         </>
                       ) : (
-                        <img src={mediaSrc} alt={`Media ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img src={src} alt={`Media ${idx + 1}`} className="w-full h-full object-cover" />
                       )}
                     </button>
                   );

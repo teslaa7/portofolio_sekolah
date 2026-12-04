@@ -29,13 +29,13 @@ export function isVideoType(mimeType) {
 /**
  * Cek apakah nilai src (URL atau data URL) adalah video.
  * Mendukung: data URL video, URL dengan ekstensi .mp4/.webm/.ogg,
- * serta string yang diawali "video:" (penanda internal).
+ * serta path video hasil upload ke server (diawali "/uploads/videos/").
  */
 export function isVideoSrc(src) {
   if (!src) return false;
   if (src.startsWith('data:video/')) return true;
-  if (src.startsWith('video:')) return true;
-  const lower = src.toLowerCase().split('?')[0];
+  if (src.startsWith('/uploads/videos/')) return true;
+  const lower = src.toLowerCase().split('?')[0].split('#')[0];
   return lower.endsWith('.mp4') || lower.endsWith('.webm') || lower.endsWith('.ogg');
 }
 
@@ -165,23 +165,23 @@ export async function fileToOptimizedDataUrl(file, maxWidth = 1280, quality = 0.
 }
 
 /**
- * Konversi File video menjadi object URL sementara.
- * Video tidak dikompres — dikembalikan sebagai object URL yang valid
- * selama sesi browser berlangsung. Disimpan di formData sebagai
- * "video:<objectURL>" agar bisa dibedakan dari gambar saat render.
- * Saat submit ke backend, perlu dikonversi atau dikirim sebagai File terpisah.
- */
-export function fileToVideoObjectUrl(file) {
-  const objectUrl = URL.createObjectURL(file);
-  return `video:${objectUrl}`;
-}
-
-/**
- * Ambil URL aktual dari nilai media (lepas prefix "video:" bila ada).
+ * Ambil URL aktual dari nilai media untuk dipakai sebagai src <img>/<video>.
+ *
+ * - Kosong / null      → ''
+ * - Diawali http/https  → langsung pakai (URL eksternal)
+ * - Diawali data:       → langsung pakai (data URL base64)
+ * - Diawali /uploads/   → gabungkan dengan BASE (asal API tanpa /api)
+ *
+ * BASE diambil dari VITE_API_BASE_URL dengan membuang trailing /api,
+ * default http://localhost:3001 (sama seperti resolveAvatarUrl).
  */
 export function getMediaSrc(value) {
   if (!value) return '';
-  if (value.startsWith('video:')) return value.slice(6);
+  if (value.startsWith('/uploads/')) {
+    const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api')
+      .replace(/\/api\/?$/, '');
+    return `${base}${value}`;
+  }
   return value;
 }
 

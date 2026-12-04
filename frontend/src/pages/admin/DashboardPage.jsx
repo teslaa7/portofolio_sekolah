@@ -12,6 +12,7 @@ import {
   BarChart3,
   MessageSquare,
   Users,
+  Film,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -29,6 +30,7 @@ import { StatusBadge } from '../../components/common/StatusBadge.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { LoadingSpinner } from '../../components/common/LoadingSkeleton.jsx';
 import { formatShortDate } from '../../utils/formatDate.js';
+import { isVideoSrc, getMediaSrc } from '../../utils/imageFile.js';
 
 export function DashboardPage() {
   const [data, setData] = useState(null);
@@ -240,11 +242,28 @@ export function DashboardPage() {
                 <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-4 px-6">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={item.thumbnail_url}
-                        alt={item.title}
-                        className="w-12 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
-                      />
+                      {isVideoSrc(item.thumbnail_url) ? (
+                        <div className="relative w-12 h-10 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-900">
+                          <video
+                            src={getMediaSrc(item.thumbnail_url)}
+                            className="w-full h-full object-cover"
+                            muted
+                            playsInline
+                            preload="metadata"
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div className="bg-black/45 rounded-full p-1">
+                              <Film className="w-3 h-3 text-white" />
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <img
+                          src={item.thumbnail_url}
+                          alt={item.title}
+                          className="w-12 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                        />
+                      )}
                       <div className="max-w-xs">
                         <Link
                           to={`/portofolio/${item.slug}`}

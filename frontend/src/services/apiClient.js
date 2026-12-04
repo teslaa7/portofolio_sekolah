@@ -63,16 +63,70 @@ export const apiClient = {
     }
 
     // 401: token tidak valid/kedaluwarsa -> logout otomatis
-    if (response.status === 401) {
-      this.clearToken();
-      const path = typeof window !== 'undefined' ? window.location.pathname : '';
-      if (path && path !== '/login' && path.startsWith('/admin')) {
-        window.location.href = '/login';
-      }
-    }
+    this.handleUnauthorized(response.status);
 
     const data = await response.json().catch(() => ({}));
     return data;
+  },
+
+  /**
+   * Tangani respons 401 (token tidak valid/kedaluwarsa) secara konsisten:
+   * hapus token dan arahkan ke /login bila sedang di area /admin.
+   */
+  handleUnauthorized(status) {
+    if (status !== 401) return;
+    this.clearToken();
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
+    if (path && path !== '/login' && path.startsWith('/admin')) {
+      window.location.href = '/login';
+    }
+  },
+
+  /**
+   * Unggah FormData (mis. file video) via multipart.
+   * - TIDAK set Content-Type manual: browser mengisi boundary multipart otomatis.
+   * - Tetap mengirim header Authorization bila ada token.
+   * - Perilaku 401 sama dengan request() (logout otomatis).
+   * - Memakai XMLHttpRequest agar bisa melaporkan progres (onProgress: 0-100).
+   *
+   * @param {string} endpoint
+   * @param {FormData} formData
+   * @param {{ onProgress?: (percent: number) => void }} [options]
+   */
+  upload(endpoint, formData, { onProgress } = {}) {
+    const url = `${this.baseUrl}${endpoint}`;
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+
+      const token = this.getToken();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      if (typeof onProgress === 'function') {
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            onProgress(Math.round((e.loaded / e.total) * 100));
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        this.handleUnauthorized(xhr.status);
+        let data = {};
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch {
+          data = {};
+        }
+        resolve(data && typeof data === 'object' ? data : {});
+      };
+
+      xhr.onerror = () => {
+        resolve({ success: false, message: 'Tidak dapat terhubung ke server. Coba lagi nanti.', data: null });
+      };
+
+      xhr.send(formData);
+    });
   },
 
   get(endpoint, options = {}) {

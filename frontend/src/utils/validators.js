@@ -76,8 +76,7 @@ export function validatePortfolioForm(formData) {
     const isOk =
       isValidUrl(t) ||
       t.startsWith('data:image/') ||
-      t.startsWith('data:video/') ||
-      t.startsWith('video:');   // object URL sementara dari fileToVideoObjectUrl
+      t.startsWith('/uploads/videos/');   // video yang sudah diunggah ke server
     if (!isOk) {
       errors.thumbnail_url = 'Thumbnail harus berupa file gambar atau video yang valid';
     }

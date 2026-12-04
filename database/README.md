@@ -11,6 +11,7 @@ Skema dan data awal untuk MariaDB 10.4+ (XAMPP / phpMyAdmin).
 | `seed.sql` | Data awal untuk development. **Menghapus semua data lama lalu mengisi ulang.** |
 | `migrations/001_majors_and_process_url.sql` | Migrasi untuk database yang sudah ada: tambah tabel `majors`, kolom `process_url`, dan 4 jurusan awal. |
 | `migrations/002_avatar_upload.sql` | Migrasi: perbesar `users.avatar` menjadi `MEDIUMTEXT` agar muat data URL base64 foto profil. |
+| `migrations/003_clean_blob_video.sql` | Migrasi: bersihkan media lama berprefix `blob:`/`video:blob:` (object URL sementara) yang tidak bisa dipulihkan. |
 
 ## Setup Baru (database kosong)
 
@@ -30,8 +31,26 @@ Jalankan `migrations/001_majors_and_process_url.sql` di phpMyAdmin:
 
 1. `migrations/001_majors_and_process_url.sql` — tabel `majors` + kolom `process_url`.
 2. `migrations/002_avatar_upload.sql` — `users.avatar` menjadi `MEDIUMTEXT` (mendukung upload foto profil base64).
+3. `migrations/003_clean_blob_video.sql` — bersihkan thumbnail lama berprefix `video:blob:`/`blob:`.
 
-Kedua migrasi idempotent — aman dijalankan berulang. Jalankan via tab **Import** di phpMyAdmin pada database `portofolio_sekolah`.
+Ketiga migrasi idempotent — aman dijalankan berulang. Jalankan via tab **Import** di phpMyAdmin pada database `portofolio_sekolah`.
+
+### Migrasi 003 — pembersihan media blob lama
+
+Video kini diunggah sebagai file ke server (path tersimpan seperti `/uploads/videos/xxx.mp4`).
+Karya lama yang thumbnailnya berisi object URL sementara (`video:blob:...` / `blob:...`) tidak bisa
+dipulihkan karena file aslinya tidak pernah ada di server.
+
+- `migrations/003_clean_blob_video.sql` mengosongkan `thumbnail_url` yang berupa blob.
+- Kolom `screenshots` berisi JSON array, jadi pembersihan item per-elemen dilakukan lewat skrip Node
+  (MariaDB tidak menyediakan JSON_REMOVE berdasarkan nilai). Jalankan dari folder `backend`:
+
+  ```bash
+  cd backend
+  node scripts/clean-blob-media.js
+  ```
+
+  Skrip ini juga mengulang pembersihan thumbnail (idempotent).
 
 Migrasi ini bersifat idempotent — aman dijalankan lebih dari sekali. Setelah migrasi:
 - Tabel `majors` terisi 4 jurusan.

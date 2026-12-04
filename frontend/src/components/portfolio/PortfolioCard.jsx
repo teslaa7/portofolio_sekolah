@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Star, FolderOpen } from 'lucide-react';
+import { ExternalLink, Star, FolderOpen, Film } from 'lucide-react';
 import { StarRating } from '../reviews/StarRating.jsx';
 import { Avatar } from '../common/Avatar.jsx';
+import { isVideoSrc, getMediaSrc } from '../../utils/imageFile.js';
 
 /**
  * PortfolioCard component
@@ -28,15 +29,32 @@ export function PortfolioCard({ portfolio, categoryName = '' }) {
     <article className="group bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-blue-200 transition-all duration-300 flex flex-col overflow-hidden">
       {/* Thumbnail Area */}
       <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-        <img
-          src={thumbnail_url || `https://picsum.photos/seed/${slug}/600/400`}
-          alt={title}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={(e) => {
-            e.currentTarget.src = `https://picsum.photos/seed/${slug}/600/400`;
-          }}
-        />
+        {isVideoSrc(thumbnail_url) ? (
+          <>
+            <video
+              src={getMediaSrc(thumbnail_url)}
+              muted
+              playsInline
+              preload="metadata"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="bg-black/45 rounded-full p-2">
+                <Film className="w-4 h-4 text-white" />
+              </div>
+            </div>
+          </>
+        ) : (
+          <img
+            src={thumbnail_url || `https://picsum.photos/seed/${slug}/600/400`}
+            alt={title}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            onError={(e) => {
+              e.currentTarget.src = `https://picsum.photos/seed/${slug}/600/400`;
+            }}
+          />
+        )}
 
         {/* Featured Tag Overlay */}
         {is_featured && (
